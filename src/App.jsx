@@ -6,6 +6,13 @@ import './App.css'
 
 export function App(){
     const [products,setProducts] = useState([]);
+    const [productCode,setProductCode] = useState("");
+    const [quantity,setQuantity] = useState("");
+    const [message,setMessage] = useState("");
+
+    const handleUpdate = (e) => {
+        e.preventDefault();
+    }
     
         useEffect(()=>{
             fetch("http://localhost:8080/list").then(response => response.json()).then(data => {
@@ -27,7 +34,37 @@ export function App(){
         );
     }
 
-    const handleClick = () =>{
+    const handleClick = (e) =>{
+        e.preventDefault();
+        
+        fetch("http://localhost:8080/update",{
+            method: "POST",
+            headers:{
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                product_code:productCode,
+                quantity: parseInt(quantity,10),
+            }),
+        })
+        .then((response) => {
+            if (!response.ok) {
+                return response.text().then(text => {throw new Error(text);});
+            }
+            return response.text();
+        })
+        .then((data) => {
+            setMessage(data);
+            alert("reroad")
+            return fetch("http://localhost:8080/list")
+        })
+        .then((response) => response.json())
+        .then((latestProducts) => {
+            setProducts(latestProducts);
+        })
+        .catch((error) => {
+            setMessage("エラーが発生しました:"+error.message);
+        });
         alert("clicked")
     }
     return (
@@ -39,9 +76,23 @@ export function App(){
                             <span style={{fontSize: "0.8em",color:"#666"}}>({product.product_code})</span>
                         </div>
                     ))}
-                    <br /><button onClick={handleClick}>push</button>
+                    <br />
                 </Accordion>
+                <form onSubmit={handleClick} >
+                    <h3>個数変更</h3>
+                    <div>
+                        <label>商品コード</label>
+                        <input type="text" value={productCode} onChange={(e)=>setProductCode(e.target.value)} placeholder="4901234567895" required />
+                    </div>
+                    <div>
+                        <label>個数</label>
+                        <input type="number" value={quantity} onChange={(e)=>setQuantity(e.target.value)} placeholder="1" required />
+                    </div>
+                    <button type="submit" onClick={handleClick}>update</button>
+                    {message && <p>{message}</p>}
+                </form>            
             </div>
+
         );
 }
 
